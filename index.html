@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎬 로컬비즈 명작영화 월드컵</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #13131c; --surface2: #1c1c2e;
+    --gold: #f5c518; --gold2: #e6a800; --red: #e63946;
+    --white: #f0f0f5; --muted: #888899; --border: rgba(245,197,24,0.12);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--white); font-family:'Noto Sans KR',sans-serif; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; }
+
+  header { position:relative; z-index:10; text-align:center; padding:48px 20px 28px; border-bottom:1px solid var(--border); }
+  .eyebrow { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); margin-bottom:12px; font-weight:700; }
+  h1 { font-family:'Bebas Neue',Impact,sans-serif; font-size:clamp(52px,12vw,96px); line-height:.9; background:linear-gradient(135deg,#f5c518 0%,#fff 50%,#f5c518 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:2px; }
+  .subtitle { margin-top:14px; font-size:13px; color:var(--muted); font-weight:300; }
+  .header-btn { display:inline-block; margin-top:18px; background:transparent; border:1px solid rgba(245,197,24,0.3); border-radius:8px; padding:8px 18px; color:var(--gold); font-size:13px; font-weight:700; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+
+  .progress-wrap { position:relative; z-index:10; max-width:520px; margin:24px auto 0; padding:0 20px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:11px; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px; }
+  .progress-label span:first-child { color:var(--muted); }
+  .progress-label span:last-child { color:var(--gold); font-weight:700; }
+  .progress-bar { height:3px; background:var(--surface2); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--gold2),var(--gold)); border-radius:2px; transition:width .5s cubic-bezier(.4,0,.2,1); }
+
+  .round-wrap { position:relative; z-index:10; text-align:center; margin-top:24px; }
+  .round-name { font-family:'Bebas Neue',Impact,sans-serif; font-size:clamp(60px,15vw,104px); line-height:1; background:linear-gradient(135deg,#f5c518 0%,#ffe566 40%,#f5c518 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; filter:drop-shadow(0 0 24px rgba(245,197,24,.45)); letter-spacing:4px; }
+  .match-info { display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px; margin-top:6px; }
+  .match-cur { color:var(--gold); font-weight:900; font-size:16px; }
+  .match-sep,.match-dot { color:#444; }
+  .match-dot { margin:0 4px; }
+  .match-tot { color:#aaa; font-weight:700; }
+  .match-rem { color:#666; font-size:12px; }
+
+  .arena { position:relative; z-index:10; display:flex; align-items:flex-start; justify-content:center; max-width:860px; margin:28px auto 40px; padding:0 20px; gap:56px; }
+  .vs-badge { position:absolute; top:38%; left:50%; transform:translate(-50%,-50%); z-index:20; background:var(--bg); border:2px solid rgba(230,57,70,.6); border-radius:50%; width:64px; height:64px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 32px rgba(230,57,70,.4); pointer-events:none; font-family:'Bebas Neue',Impact,sans-serif; font-size:22px; color:var(--red); text-shadow:0 0 12px rgba(230,57,70,.7); }
+
+  .movie-card { flex:1 1 0; min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; cursor:pointer; transition:transform .25s,border-color .25s,box-shadow .25s,opacity .3s; -webkit-tap-highlight-color:transparent; }
+  .movie-card:hover { transform:translateY(-6px) scale(1.015); border-color:var(--gold); box-shadow:0 20px 56px rgba(245,197,24,.18); }
+  .movie-card.winner { border-color:var(--gold); box-shadow:0 0 60px rgba(245,197,24,.4); transform:scale(1.02); }
+  .movie-card.loser { opacity:.12; transform:scale(.97); }
+  .movie-card.disabled { cursor:default; pointer-events:none; }
+
+  .poster-wrap { position:relative; width:100%; padding-top:148%; background:var(--surface2); overflow:hidden; flex-shrink:0; }
+  .poster-wrap img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .35s,transform .4s; }
+  .poster-wrap img.loaded { opacity:1; }
+  .movie-card:hover .poster-wrap img.loaded { transform:scale(1.05); }
+  .poster-ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:12px; }
+  .poster-ph .icon { font-size:36px; opacity:.3; }
+  .spinner { width:20px; height:20px; border-radius:50%; border:2px solid #222; border-top-color:var(--gold); animation:spin .7s linear infinite; }
+
+  .card-body { padding:18px 16px 20px; display:flex; flex-direction:column; gap:7px; flex:1; }
+  .title-kr { font-size:17px; font-weight:900; line-height:1.25; }
+  .title-en { font-size:11px; color:var(--muted); font-weight:300; }
+  .rec-tag { display:inline-flex; align-items:center; gap:4px; background:var(--surface2); border-radius:20px; padding:3px 10px; font-size:11px; color:var(--gold); width:fit-content; }
+  .reason { font-size:12px; color:#777; line-height:1.6; font-weight:300; }
+
+  #result-screen { display:none; position:relative; z-index:10; text-align:center; padding:52px 20px 72px; max-width:520px; margin:0 auto; }
+  .trophy { font-size:64px; margin-bottom:12px; }
+  .result-label { font-size:11px; letter-spacing:4px; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:14px; }
+  .result-kr { font-family:'Bebas Neue',Impact,sans-serif; font-size:clamp(36px,8vw,72px); background:linear-gradient(135deg,#f5c518,#fff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; }
+  .result-en { font-size:14px; color:var(--muted); margin:4px 0 24px; font-weight:300; }
+  .result-poster { width:200px; margin:0 auto 28px; border-radius:12px; overflow:hidden; border:2px solid var(--gold); box-shadow:0 0 60px rgba(245,197,24,.28); }
+  .result-poster img { width:100%; display:block; }
+  .result-meta { font-size:13px; color:#888; margin-bottom:8px; }
+  .result-meta b { color:var(--gold); }
+  .result-reason { max-width:420px; margin:0 auto 32px; font-size:14px; line-height:1.75; color:#888; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 20px; font-style:italic; }
+  .btn-gold { background:var(--gold); color:#000; border:none; border-radius:8px; padding:13px 28px; font-family:'Noto Sans KR',sans-serif; font-size:14px; font-weight:900; cursor:pointer; }
+  .btn-outline { background:transparent; color:var(--gold); border:1px solid rgba(245,197,24,.4); border-radius:8px; padding:13px 28px; font-family:'Noto Sans KR',sans-serif; font-size:13px; font-weight:700; cursor:pointer; }
+  .result-btns { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+
+  #board-screen { display:none; position:relative; z-index:10; max-width:640px; margin:0 auto; padding:0 16px 60px; }
+  .board-header { display:flex; align-items:center; justify-content:space-between; padding:32px 0 24px; border-bottom:1px solid rgba(245,197,24,.1); margin-bottom:8px; }
+  .board-title { font-family:'Bebas Neue',Impact,sans-serif; font-size:32px; background:linear-gradient(135deg,#f5c518,#fff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; margin-bottom:4px; }
+  .board-sub { font-size:12px; color:#888; text-align:center; }
+  .btn-back { background:transparent; border:none; color:#888; font-size:13px; cursor:pointer; font-family:'Noto Sans KR',sans-serif; padding:4px; }
+  .btn-sm-gold { background:var(--gold); color:#000; border:none; border-radius:8px; padding:8px 16px; font-size:12px; font-weight:900; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+  .rank-list { display:flex; flex-direction:column; gap:10px; margin-top:24px; }
+  .rank-row { display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid rgba(245,197,24,.08); border-radius:12px; padding:12px 16px; }
+  .rank-row.top3 { border-color:rgba(245,197,24,.25); background:#16141e; }
+  .rank-num { width:28px; text-align:center; flex-shrink:0; }
+  .rank-poster { width:44px; height:62px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+  .rank-poster-ph { width:44px; height:62px; background:var(--surface2); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .rank-info { flex:1; min-width:0; }
+  .rank-kr { font-size:14px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rank-en { font-size:11px; color:#666; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rank-rec { font-size:10px; color:#555; margin:2px 0 6px; }
+  .rank-bar-wrap { height:3px; background:var(--surface2); border-radius:2px; overflow:hidden; }
+  .rank-bar { height:100%; background:linear-gradient(90deg,#e6a800,#f5c518); border-radius:2px; }
+  .rank-votes { text-align:center; flex-shrink:0; min-width:44px; }
+  .rank-votes .v { font-weight:900; }
+  .rank-votes .vl { color:var(--gold); font-size:20px; }
+  .rank-votes .vn { color:#aaa; font-size:16px; }
+  .rank-votes .sub { font-size:10px; color:#666; margin-top:2px; }
+  .board-reset { text-align:center; margin-top:32px; }
+  .btn-danger { background:transparent; border:1px solid rgba(230,57,70,.25); color:var(--red); border-radius:8px; padding:8px 18px; font-size:12px; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+  .btn-danger-ok { background:var(--red); color:#fff; border:none; border-radius:8px; padding:7px 16px; font-size:12px; font-weight:700; cursor:pointer; font-family:'Noto Sans KR',sans-serif; }
+  .btn-cancel { background:transparent; color:#888; border:1px solid #333; border-radius:8px; padding:7px 16px; font-size:12px; cursor:pointer; font-family:'Noto Sans KR',sans-serif; margin-left:8px; }
+
+  .confetti { position:fixed; border-radius:2px; pointer-events:none; z-index:999; animation:confettiFall linear forwards; }
+  @keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(105vh) rotate(720deg);opacity:0} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:none} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  @media(max-width:600px) {
+    .arena { flex-direction:column; gap:16px; align-items:center; }
+    .vs-badge { position:static; transform:none; margin:0 auto; }
+    .movie-card { max-width:100%; width:100%; }
+    .poster-wrap { padding-top:100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">🎬 LocalBiz Cinema</div>
+  <h1>명작영화<br>월드컵</h1>
+  <p class="subtitle">로컬비즈 팀원들이 추천한 인생 영화 중 최고를 가려라</p>
+  <button class="header-btn" onclick="openBoard()">📊 종합 결과 보기</button>
+</header>
+
+<div id="game-screen">
+  <div class="progress-wrap">
+    <div class="progress-label"><span>진행률</span><span id="pct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="pfill" style="width:0%"></div></div>
+  </div>
+  <div class="round-wrap">
+    <div class="round-name" id="rname">16강</div>
+    <div class="match-info">
+      <span class="match-cur" id="mcur">1</span><span class="match-sep">/</span>
+      <span class="match-tot" id="mtot">10경기</span>
+      <span class="match-dot">·</span>
+      <span class="match-rem" id="mrem">앞으로 9번 남음</span>
+    </div>
+  </div>
+  <div class="arena">
+    <div class="movie-card" id="card-a" onclick="vote(0)">
+      <div class="poster-wrap">
+        <div class="poster-ph" id="ph-a"><div class="spinner"></div><span>로딩 중</span></div>
+        <img id="img-a" src="" alt="">
+      </div>
+      <div class="card-body">
+        <div class="title-kr" id="tkr-a"></div><div class="title-en" id="ten-a"></div>
+        <div class="rec-tag" id="rec-a"></div><div class="reason" id="rsn-a"></div>
+      </div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="movie-card" id="card-b" onclick="vote(1)">
+      <div class="poster-wrap">
+        <div class="poster-ph" id="ph-b"><div class="spinner"></div><span>로딩 중</span></div>
+        <img id="img-b" src="" alt="">
+      </div>
+      <div class="card-body">
+        <div class="title-kr" id="tkr-b"></div><div class="title-en" id="ten-b"></div>
+        <div class="rec-tag" id="rec-b"></div><div class="reason" id="rsn-b"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="result-screen">
+  <div class="trophy">🏆</div>
+  <div class="result-label">로컬비즈 선정 최고의 명작</div>
+  <div class="result-kr" id="res-kr"></div>
+  <div class="result-en" id="res-en"></div>
+  <div class="result-poster"><img id="res-img" src="" alt=""></div>
+  <div class="result-meta">추천인: <b id="res-rec"></b></div>
+  <div class="result-reason" id="res-reason"></div>
+  <div class="result-btns">
+    <button class="btn-gold" onclick="openBoard()">📊 종합 결과 보기</button>
+    <button class="btn-outline" onclick="restart()">↺ 다시 하기</button>
+  </div>
+</div>
+
+<div id="board-screen">
+  <div class="board-header">
+    <button class="btn-back" onclick="closeBoard()">← 돌아가기</button>
+    <div><div class="board-title">📊 종합 결과</div><div class="board-sub" id="bsub">집계 중...</div></div>
+    <button class="btn-sm-gold" onclick="restart()">▶ 참여하기</button>
+  </div>
+  <div class="rank-list" id="rlist"></div>
+  <div class="board-reset"><div id="reset-zone"><button class="btn-danger" onclick="askReset()">🗑 투표 초기화</button></div></div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://yxfvvqypdzcjnedxzoky.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4ZnZ2cXlwZHpjam5lZHh6b2t5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3OTA3NTEsImV4cCI6MjA5MjM2Njc1MX0.9N1AfOwofUng7S0AWCqxBTCfQdJUcnmh6kTAQGX5S_o';
+const TMDB_KEY = '2dca580c2a14b55200e784d157207b4d';
+
+const MOVIES = [
+  {id:'begin_again',  kr:'비긴 어게인',                   en:'Begin Again',                       rec:'Dio',    reason:'음악과 낭만을 좋아하는 사람에게 추천.'},
+  {id:'la_vita',      kr:'인생은 아름다워',                en:'La Vita è Bella',                   rec:'Victor', reason:'극한의 상황 속에서도 자신을 잃지 않는 주인공의 모습이 강하게 각인됩니다.'},
+  {id:'revolutionary',kr:'레볼루셔너리 로드',              en:'Revolutionary Road',                rec:'Json',   reason:'나이가 들수록 다른 느낌을 주는 영화.'},
+  {id:'gravity',      kr:'그래비티',                      en:'Gravity',                           rec:'Tay',    reason:'우주 그 자체인 영화.'},
+  {id:'eeaao',        kr:'에브리씽 에브리웨어 올 앳 원스', en:'Everything Everywhere All at Once', rec:'Asher',  reason:'MBTI N들을 위한 영화. 멀티버스 속 수천만의 자신이 살아가고 있다는 설정.'},
+  {id:'her',          kr:'Her (그녀)',                    en:'Her',                               rec:'Rosa',   reason:'AI와 사랑에 빠지는 게 현실이 되어버린 지금, 너무 재밌게 봤습니다.'},
+  {id:'apple',        kr:'그 시절 우리가 좋아했던 소녀',   en:'You Are the Apple of My Eye',       rec:'Allen',  reason:'청춘의 가슴찡한 사랑이야기.'},
+  {id:'basterds',     kr:'바스터즈: 거친 녀석들',          en:'Inglourious Basterds',              rec:'Sean',   reason:'그냥 재밌음 ㅋㅋ (타란티노 감독, 2차 세계대전 배경 액션)'},
+  {id:'yesterday',    kr:'나는 내일, 어제의 너와 만난다',  en:"Tomorrow I Will Date With Yesterday's You", rec:'Joon', reason:'일하다가 내가 너무 T로 변하는 것 같다 싶을 때 추천.'},
+  {id:'oppenheimer',  kr:'오펜하이머',                    en:'Oppenheimer',                       rec:'Joon',   reason:'일하다가 내가 너무 F로 변하는 것 같다 싶을 때 추천.'},
+  {id:'budapest',     kr:'그랜드 부다페스트 호텔',         en:'The Grand Budapest Hotel',          rec:'Joon',   reason:'정리를 좋아하는 사람에게 딱. 좌우대칭을 좋아하는 웨스 앤더슨 감독 작품.'},
+  {id:'love_exposure',kr:'러브 익스포져',                  en:'Love Exposure',                     rec:'Stein',  reason:'237분 러닝타임이 전혀 지루하지 않고, 엔딩 여운이 강렬합니다. (변태적 요소 주의!)'},
+  {id:'vendetta',     kr:'브이 포 벤데타',                 en:'V for Vendetta',                    rec:'Binnie', reason:'어나니머스 가면의 시초. 중학생 때 보고 일주일 동안 충격 받았다고.'},
+  {id:'resident_evil',kr:'레지던트 이블',                  en:'Resident Evil',                     rec:'Soie',   reason:'Soie가 강력 추천한 영화!'},
+  {id:'endgame',      kr:'어벤져스: 엔드게임',             en:'Avengers Endgame',                  rec:'Reddy',  reason:'현실을 잘 반영한 제목의 영화.'},
+  {id:'arrival',      kr:'컨택트',                        en:'Arrival',                           rec:'Micah',  reason:'헤드폰 끼고 보면 외계인과의 첫 조우 때 소름이 쫙. 원작 소설도 추천.'},
+  {id:'your_name',    kr:'너의 이름은',                   en:'Your Name',                         rec:'Jaden',  reason:'볼 때 OST가 너무 마음에 들었습니다.'},
+  {id:'mood_love',    kr:'화양연화',                      en:'In the Mood for Love',              rec:'Liv',    reason:'재개봉으로 봤는데 분위기와 음악이 너무 좋았던 영화.'},
+  {id:'inception',    kr:'인셉션',                        en:'Inception',                         rec:'은썸',   reason:'후보로 강력 추천한 작품!'},
+  {id:'aftersun',     kr:'애프터썬',                      en:'Aftersun',                          rec:'Juna',   reason:'최근 뒤늦게 보고 한동안 앓고 있어 포스터까지 산 영화.'},
+  {id:'thieves',      kr:'도둑들',                        en:'The Thieves',                       rec:'Juna',   reason:'사랑엔 매뉴얼이 없잖아? 살면서 제일 많이 돌려본 영화.'},
+];
+
+// ── 포스터 ───────────────────────────────────────────────────
+const PC = {};
+async function getPoster(m) {
+  if (PC[m.id] !== undefined) return PC[m.id];
+  try {
+    const r = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.en)}&language=en-US`);
+    const d = await r.json();
+    const p = d.results?.[0]?.poster_path;
+    PC[m.id] = p ? `https://image.tmdb.org/t/p/w500${p}` : null;
+  } catch { PC[m.id] = null; }
+  return PC[m.id];
+}
+
+// ── Supabase ─────────────────────────────────────────────────
+const SB_H = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+async function sbPost(path, body) {
+  await fetch(SUPABASE_URL + path, { method:'POST', headers: SB_H, body: JSON.stringify(body) });
+}
+async function sbGet(path) {
+  const r = await fetch(SUPABASE_URL + path, { headers: SB_H });
+  return r.json();
+}
+async function sbDelete(path) {
+  await fetch(SUPABASE_URL + path, { method:'DELETE', headers: SB_H });
+}
+
+// ── 게임 ─────────────────────────────────────────────────────
+let pool, bracket, byeList, matchIdx, winners, completed, total, voting, prevScr = 'game-screen';
+
+const $ = id => document.getElementById(id);
+function show(id) { ['game-screen','result-screen','board-screen'].forEach(s => $(s).style.display = s===id ? 'block':'none'); }
+function shuffle(a) { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+function roundName(n) { if(n>=16)return'16강'; if(n===8)return'8강'; if(n===4)return'4강'; return'결승'; }
+function calcTotal(n) { let t=0; while(n>1){t+=Math.floor(n/2);n=Math.ceil(n/2);} return t; }
+function mkBracket(ms) { const s=shuffle(ms),p=[],b=[]; for(let i=0;i<s.length-1;i+=2)p.push([s[i],s[i+1]]); if(s.length%2)b.push(s[s.length-1]); return{pairs:p,byes:b}; }
+
+function init() {
+  pool=shuffle(MOVIES); const b=mkBracket(pool);
+  bracket=b.pairs; byeList=b.byes; matchIdx=0; winners=[]; completed=0;
+  total=calcTotal(pool.length); voting=false;
+  show('game-screen'); render();
+}
+
+function render() {
+  const [a,b]=bracket[matchIdx];
+  $('rname').textContent = roundName(pool.length)+(pool.length<=2?' 🔥':'');
+  $('mcur').textContent = matchIdx+1;
+  $('mtot').textContent = bracket.length+'경기';
+  $('mrem').textContent = '앞으로 '+(bracket.length-matchIdx-1)+'번 남음';
+  const pct = total>0 ? Math.round(completed/total*100) : 0;
+  $('pfill').style.width = pct+'%'; $('pct').textContent = pct+'%';
+  ['a','b'].forEach(s => $('card-'+s).className='movie-card');
+  fillCard('a',a); fillCard('b',b);
+}
+
+async function fillCard(s, m) {
+  $('tkr-'+s).textContent=m.kr; $('ten-'+s).textContent=m.en;
+  $('rec-'+s).textContent='👤 '+m.rec; $('rsn-'+s).textContent=m.reason;
+  const img=$('img-'+s), ph=$('ph-'+s);
+  img.className=''; img.src='';
+  ph.style.display='flex'; ph.innerHTML='<div class="spinner"></div><span>로딩 중</span>';
+  const url = await getPoster(m);
+  if (!url) { ph.innerHTML='<span class="icon">🎬</span><span>'+m.kr+'</span>'; return; }
+  const t=new Image();
+  t.onload=()=>{ img.src=url; img.className='loaded'; ph.style.display='none'; };
+  t.onerror=()=>{ ph.innerHTML='<span class="icon">🎬</span><span>'+m.kr+'</span>'; };
+  t.src=url;
+}
+
+function vote(side) {
+  if (voting) return; voting=true;
+  const winner=bracket[matchIdx][side];
+  $('card-'+(side===0?'a':'b')).classList.add('winner');
+  $('card-'+(side===0?'b':'a')).classList.add('loser');
+  $('card-a').classList.add('disabled'); $('card-b').classList.add('disabled');
+  winners.push(winner); completed++;
+  setTimeout(async () => {
+    const ni=matchIdx+1;
+    if (ni>=bracket.length) {
+      const np=[...winners,...byeList];
+      if (np.length===1) { await finish(np[0]); return; }
+      pool=np; const nb=mkBracket(pool);
+      bracket=nb.pairs; byeList=nb.byes; matchIdx=0; winners=[];
+    } else { matchIdx=ni; }
+    voting=false; render();
+  }, 560);
+}
+
+async function finish(m) {
+  await sbPost('/rest/v1/votes', { movie_id:m.id, movie_kr:m.kr });
+  $('res-kr').textContent=m.kr; $('res-en').textContent=m.en;
+  $('res-rec').textContent=m.rec; $('res-reason').textContent='"'+m.reason+'"';
+  const url=await getPoster(m);
+  if(url) $('res-img').src=url;
+  show('result-screen'); $('result-screen').style.animation='none';
+  void $('result-screen').offsetWidth; $('result-screen').style.animation='fadeUp .6s ease';
+  confetti();
+}
+function restart() { init(); }
+
+// ── 리더보드 ─────────────────────────────────────────────────
+function openBoard() { prevScr=$('result-screen').style.display==='block'?'result-screen':'game-screen'; show('board-screen'); loadBoard(); }
+function closeBoard() { show(prevScr); }
+
+async function loadBoard() {
+  $('rlist').innerHTML='<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto 12px"></div><div style="color:#888;font-size:13px">집계 중...</div></div>';
+  $('bsub').textContent='집계 중...';
+  let rows=[];
+  try { rows=await sbGet('/rest/v1/votes?select=movie_id'); } catch{}
+  if (!Array.isArray(rows)||!rows.length) {
+    $('bsub').textContent='아직 투표 결과가 없습니다';
+    $('rlist').innerHTML='<div style="text-align:center;padding:60px;color:#555"><div style="font-size:48px;margin-bottom:16px">🎬</div><div>아직 아무도 참여하지 않았어요!</div></div>';
+    return;
+  }
+  const cnt={};
+  rows.forEach(r=>cnt[r.movie_id]=(cnt[r.movie_id]||0)+1);
+  $('bsub').textContent=rows.length+'명이 참여한 투표 결과';
+  const ranked=MOVIES.map(m=>({...m,v:cnt[m.id]||0})).sort((a,b)=>b.v-a.v);
+  const max=ranked[0]?.v||1, medals=['🥇','🥈','🥉'];
+
+  $('rlist').innerHTML=ranked.map((m,i)=>{
+    const top=i<3, barW=Math.round(m.v/max*100);
+    const poster=PC[m.id];
+    const pEl=poster?`<img class="rank-poster" src="${poster}" alt="">`:`<div class="rank-poster-ph">🎬</div>`;
+    return `<div class="rank-row ${top?'top3':''}">
+      <div class="rank-num">${top?`<span style="font-size:22px">${medals[i]}</span>`:`<span style="color:#555;font-weight:700;font-size:14px">${i+1}</span>`}</div>
+      ${pEl}
+      <div class="rank-info">
+        <div class="rank-kr">${m.kr}</div>
+        <div class="rank-en">${m.en}</div>
+        <div class="rank-rec">추천: ${m.rec}</div>
+        <div class="rank-bar-wrap"><div class="rank-bar" style="width:${barW}%"></div></div>
+      </div>
+      <div class="rank-votes">
+        <div class="v ${top?'vl':'vn'}">${m.v}</div>
+        <div class="sub">우승</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function askReset() {
+  $('reset-zone').innerHTML=`<span style="color:var(--red);font-size:13px;margin-right:8px">정말 초기화할까요?</span><button class="btn-danger-ok" onclick="doReset()">확인</button><button class="btn-cancel" onclick="cancelReset()">취소</button>`;
+}
+function cancelReset() { $('reset-zone').innerHTML=`<button class="btn-danger" onclick="askReset()">🗑 투표 초기화</button>`; }
+async function doReset() {
+  await sbDelete('/rest/v1/votes?id=neq.00000000-0000-0000-0000-000000000000');
+  cancelReset(); loadBoard();
+}
+
+// ── 컨페티 ───────────────────────────────────────────────────
+function confetti() {
+  const cols=['#f5c518','#e63946','#fff','#a8dadc','#ffe066'];
+  for(let i=0;i<90;i++) setTimeout(()=>{
+    const e=document.createElement('div'); e.className='confetti';
+    e.style.cssText=`left:${Math.random()*100}vw;top:-12px;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.4}s`;
+    document.body.appendChild(e); setTimeout(()=>e.remove(),4000);
+  }, i*25);
+}
+
+init();
+</script>
+</body>
+</html>
